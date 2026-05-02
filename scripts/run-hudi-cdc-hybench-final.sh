@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+export TARGET_ROOT="${TARGET_ROOT:-s3a://home-haoyue/hudi/hudi_hybench_final.db}"
+export STATE_DIR="${STATE_DIR:-${ROOT_DIR}/tmp/hudi_hybench_final_cdc_state}"
+export LOG_DIR="${LOG_DIR:-${ROOT_DIR}/tmp/hudi_hybench_final_cdc_logs}"
+export CKPT_ROOT="${CKPT_ROOT:-${ROOT_DIR}/tmp/hudi_hybench_final_cdc_ckpt}"
+export METRICS_DIR="${METRICS_DIR:-${ROOT_DIR}/tmp/hudi_hybench_final_cdc_metrics}"
+export UNIT_PREFIX="${UNIT_PREFIX:-pixels-hudi-cdc-final}"
+export COMPACTOR_UNIT_PREFIX="${COMPACTOR_UNIT_PREFIX:-pixels-hudi-compactor-final}"
+export RPC_HOST="${RPC_HOST:-172.31.42.68}"
+export RPC_PORT="${RPC_PORT:-9091}"
+export JMX_EXPORTER_JAR="${JMX_EXPORTER_JAR:-${ROOT_DIR}/tools/jmx_prometheus_javaagent.jar}"
+export JMX_EXPORTER_CONFIG="${JMX_EXPORTER_CONFIG:-${ROOT_DIR}/etc/jvm.yml}"
+export PIXELS_HOME="${PIXELS_HOME:-/home/hadoop/pixels_home}"
+export PIXELS_CONFIG="${PIXELS_CONFIG:-/home/hadoop/pixels_home/etc/pixels.properties}"
+export PIXELS_SOURCE_POLLER_PARALLELISM="${PIXELS_SOURCE_POLLER_PARALLELISM:-16}"
+export HUDI_COMPACT_INLINE_TRIGGER_STRATEGY="${HUDI_COMPACT_INLINE_TRIGGER_STRATEGY:-NUM_COMMITS}"
+export HUDI_COMPACT_INLINE_MAX_DELTA_COMMITS="${HUDI_COMPACT_INLINE_MAX_DELTA_COMMITS:-10}"
+
+# Keep the 8 writer streams favored over the compactors. These settings target
+# a 5-node YARN cluster with 16 vcores per node and leave a small reserve.
+export SPARK_DRIVER_MEMORY="${SPARK_DRIVER_MEMORY:-4g}"
+export SPARK_EXECUTOR_INSTANCES="${SPARK_EXECUTOR_INSTANCES:-2}"
+export SPARK_EXECUTOR_CORES="${SPARK_EXECUTOR_CORES:-4}"
+export SPARK_EXECUTOR_MEMORY="${SPARK_EXECUTOR_MEMORY:-20g}"
+export SPARK_EXECUTOR_MEMORY_OVERHEAD="${SPARK_EXECUTOR_MEMORY_OVERHEAD:-4g}"
+export SPARK_SHUFFLE_PARTITIONS="${SPARK_SHUFFLE_PARTITIONS:-128}"
+export SPARK_DEFAULT_PARALLELISM="${SPARK_DEFAULT_PARALLELISM:-128}"
+
+export COMPACTOR_SPARK_DRIVER_MEMORY="${COMPACTOR_SPARK_DRIVER_MEMORY:-2g}"
+export COMPACTOR_SPARK_EXECUTOR_INSTANCES="${COMPACTOR_SPARK_EXECUTOR_INSTANCES:-1}"
+export COMPACTOR_SPARK_EXECUTOR_CORES="${COMPACTOR_SPARK_EXECUTOR_CORES:-1}"
+export COMPACTOR_SPARK_EXECUTOR_MEMORY="${COMPACTOR_SPARK_EXECUTOR_MEMORY:-4g}"
+export COMPACTOR_SPARK_EXECUTOR_MEMORY_OVERHEAD="${COMPACTOR_SPARK_EXECUTOR_MEMORY_OVERHEAD:-1g}"
+export HUDI_COMPACTOR_PARALLELISM="${HUDI_COMPACTOR_PARALLELISM:-4}"
+export HUDI_COMPACTOR_MIN_INTERVAL_SEC="${HUDI_COMPACTOR_MIN_INTERVAL_SEC:-120}"
+
+exec "${ROOT_DIR}/scripts/run-hudi-cdc-hybench-sf10.sh" "$@"

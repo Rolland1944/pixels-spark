@@ -31,6 +31,28 @@ public final class PixelsSparkConfig
     public static final String DELTA_AUTO_CREATE = "pixels.spark.delta.auto-create";
     public static final String DELTA_DELETE_MODE = "pixels.spark.delta.delete.mode";
     public static final String DELTA_ENABLE_DELETION_VECTORS = "pixels.spark.delta.enable-deletion-vectors";
+    public static final String HUDI_TABLE_NAME = "pixels.spark.hudi.table.name";
+    public static final String HUDI_TABLE_TYPE = "pixels.spark.hudi.table.type";
+    public static final String HUDI_INDEX_TYPE = "pixels.spark.hudi.index.type";
+    public static final String HUDI_RECORDKEY_FIELD = "pixels.spark.hudi.recordkey.field";
+    public static final String HUDI_PRECOMBINE_FIELD = "pixels.spark.hudi.precombine.field";
+    public static final String HUDI_KEYGENERATOR_CLASS = "pixels.spark.hudi.keygenerator.class";
+    public static final String HUDI_LOWERCASE_COLUMNS = "pixels.spark.hudi.lowercase.columns";
+    public static final String HUDI_COMPACT_INLINE = "pixels.spark.hudi.compact.inline";
+    public static final String HUDI_COMPACT_SCHEDULE_INLINE = "pixels.spark.hudi.compact.schedule.inline";
+    public static final String HUDI_COMPACT_INLINE_TRIGGER_STRATEGY =
+            "pixels.spark.hudi.compact.inline.trigger.strategy";
+    public static final String HUDI_COMPACT_INLINE_MAX_DELTA_COMMITS =
+            "pixels.spark.hudi.compact.inline.max.delta.commits";
+    public static final String HUDI_COMPACTION_ASYNC_ENABLE = "pixels.spark.hudi.compaction.async.enable";
+    public static final String HUDI_STREAMING_DISABLE_COMPACTION =
+            "pixels.spark.hudi.streaming.disable.compaction";
+    public static final String HUDI_META_SYNC_ENABLE = "pixels.spark.hudi.meta.sync.enable";
+    public static final String HUDI_HIVE_SYNC_ENABLE = "pixels.spark.hudi.hive_sync.enable";
+    public static final String HUDI_HIVE_SYNC_MODE = "pixels.spark.hudi.hive_sync.mode";
+    public static final String HUDI_HIVE_SYNC_METASTORE_URIS = "pixels.spark.hudi.hive_sync.metastore.uris";
+    public static final String HUDI_HIVE_SYNC_DATABASE = "pixels.spark.hudi.hive_sync.database";
+    public static final String HUDI_HIVE_SYNC_TABLE = "pixels.spark.hudi.hive_sync.table";
     public static final String IMPORT_CSV_CHUNK_ROWS = "pixels.spark.import.csv.chunk-rows";
     public static final String IMPORT_COUNT_ROWS = "pixels.spark.import.count-rows";
     public static final String SPARK_MASTER = "pixels.spark.master";
@@ -39,6 +61,7 @@ public final class PixelsSparkConfig
     public static final String SOURCE_REFRESH_MAX_WAIT_ON_NON_EMPTY_POLL =
             "pixels.spark.source.refresh-max-wait-on-non-empty-poll";
     public static final String SOURCE_EMPTY_POLL_SLEEP_MS = "pixels.spark.source.empty-poll-sleep-ms";
+    public static final String SOURCE_POLLER_PARALLELISM = "pixels.spark.source.poller.parallelism";
 
     private static final PixelsSparkConfig INSTANCE = new PixelsSparkConfig();
 

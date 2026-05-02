@@ -1,0 +1,55 @@
+startDelaySeconds: 0
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+  - pattern: 'java.lang<type=OperatingSystem><>ProcessCpuLoad'
+    name: jvm_process_cpu_load
+    type: GAUGE
+  - pattern: 'java.lang<type=OperatingSystem><>SystemCpuLoad'
+    name: jvm_system_cpu_load
+    type: GAUGE
+  - pattern: 'java.lang<type=OperatingSystem><>ProcessCpuTime'
+    name: jvm_process_cpu_time_nanos
+    type: COUNTER
+  - pattern: 'java.lang<type=OperatingSystem><>AvailableProcessors'
+    name: jvm_available_processors
+    type: GAUGE
+
+  - pattern: 'java.lang<type=Memory><HeapMemoryUsage>(used|committed|max|init)'
+    name: jvm_heap_memory_$1_bytes
+    type: GAUGE
+  - pattern: 'java.lang<type=Memory><NonHeapMemoryUsage>(used|committed|max|init)'
+    name: jvm_nonheap_memory_$1_bytes
+    type: GAUGE
+
+  - pattern: 'java.nio<type=BufferPool,name=(direct|mapped)><>(Count|MemoryUsed|TotalCapacity)'
+    name: jvm_buffer_pool_$1_$2
+    type: GAUGE
+
+  - pattern: 'java.lang<type=GarbageCollector,name=(.+)><>(CollectionCount|CollectionTime)'
+    name: jvm_gc_$2
+    type: COUNTER
+    labels:
+      gc: "$1"
+
+  - pattern: 'java.lang<type=Threading><>(ThreadCount|DaemonThreadCount|PeakThreadCount|TotalStartedThreadCount)'
+    name: jvm_threads_$1
+    type: GAUGE
+
+# Spark managed memory is not a JVM MBean, so it cannot be collected from this file.
+# Scrape Spark's /metrics/executors/prometheus endpoint for:
+#   memoryMetrics.usedOnHeapStorageMemory
+#   memoryMetrics.usedOffHeapStorageMemory
+#   memoryMetrics.totalOnHeapStorageMemory
+#   memoryMetrics.totalOffHeapStorageMemory
+#   peakMemoryMetrics.OnHeapExecutionMemory
+#   peakMemoryMetrics.OffHeapExecutionMemory
+#   peakMemoryMetrics.OnHeapStorageMemory
+#   peakMemoryMetrics.OffHeapStorageMemory
+#   peakMemoryMetrics.OnHeapUnifiedMemory
+#   peakMemoryMetrics.OffHeapUnifiedMemory
+#   peakMemoryMetrics.DirectPoolMemory
+#   peakMemoryMetrics.MappedPoolMemory
+#   peakMemoryMetrics.ProcessTreeJVMVMemory
+#   peakMemoryMetrics.ProcessTreeJVMRSSMemory

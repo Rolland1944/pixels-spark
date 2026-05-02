@@ -42,7 +42,7 @@ SERVICES = [
     {"name": "HMS", "host": "127.0.0.1", "port": 9083, "link": None},
     {"name": "Trino", "host": "127.0.0.1", "port": 8080, "link": "http://127.0.0.1:8080"},
     {"name": "Pixels Metadata", "host": "127.0.0.1", "port": 18888, "link": None},
-    {"name": "Pixels RPC", "host": "127.0.0.1", "port": 9091, "link": None},
+    {"name": "Pixels RPC", "host": "127.0.0.1", "port": , "link": None},
     {"name": "Spark History", "host": "127.0.0.1", "port": 18080, "link": "http://127.0.0.1:18080"},
 ]
 

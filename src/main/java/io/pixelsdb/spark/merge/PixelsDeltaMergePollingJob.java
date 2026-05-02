@@ -21,6 +21,8 @@ public final class PixelsDeltaMergePollingJob
 {
     private static final Logger LOG = LoggerFactory.getLogger(PixelsDeltaMergePollingJob.class);
     private static final long WORKER_RETRY_SLEEP_MS = 1000L;
+    private static final String POLLER_PARALLELISM_ENV = "PIXELS_SOURCE_POLLER_PARALLELISM";
+    private static final int DEFAULT_POLLER_PARALLELISM = 16;
 
     private PixelsDeltaMergePollingJob()
     {
@@ -30,22 +32,24 @@ public final class PixelsDeltaMergePollingJob
     {
         PixelsSourceOptions sourceOptions = new PixelsSourceOptions(toSourceOptions(options));
         List<Integer> buckets = PixelsPollingBatchFetcher.buckets(sourceOptions);
+        int pollerParallelism = resolvePollerParallelism(buckets.size());
         int maxPendingBatches = Math.max(1, PixelsSparkConfig.instance()
                 .getIntOrDefault(PixelsSparkConfig.DELTA_MAX_PENDING_BATCHES, 8));
         BlockingQueue<EmittedBatch> emittedBatches = new LinkedBlockingQueue<>(maxPendingBatches);
-        List<Thread> workers = new ArrayList<>(buckets.size());
-        WorkerState[] states = new WorkerState[buckets.size()];
+        List<List<Integer>> bucketGroups = groupBuckets(buckets, pollerParallelism);
+        List<Thread> workers = new ArrayList<>(bucketGroups.size());
+        WorkerState[] states = new WorkerState[bucketGroups.size()];
 
-        LOG.info("pollingQueue table={}.{} maxPendingBatches={} buckets={}",
-                options.getDatabase(), options.getTable(), maxPendingBatches, buckets.size());
+        LOG.info("pollingQueue table={}.{} maxPendingBatches={} buckets={} pollerParallelism={}",
+                options.getDatabase(), options.getTable(), maxPendingBatches, buckets.size(), bucketGroups.size());
 
-        for (int i = 0; i < buckets.size(); i++)
+        for (int i = 0; i < bucketGroups.size(); i++)
         {
-            int bucketId = buckets.get(i);
-            WorkerState state = new WorkerState(bucketId);
+            List<Integer> assignedBuckets = bucketGroups.get(i);
+            WorkerState state = new WorkerState(assignedBuckets);
             states[i] = state;
             Thread worker = new Thread(() -> runBucketWorker(sourceOptions, state, emittedBatches, isOneShot(options)),
-                    "pixels-poll-" + options.getTable() + "-bucket-" + bucketId);
+                    "pixels-poll-" + options.getTable() + "-worker-" + i);
             worker.setDaemon(true);
             worker.start();
             workers.add(worker);
@@ -105,50 +109,57 @@ public final class PixelsDeltaMergePollingJob
         {
             while (!Thread.currentThread().isInterrupted())
             {
-                try
+                for (int bucketId : state.bucketIds)
                 {
-                    PixelsPollingBatchFetcher.BucketBatch batch =
-                            PixelsPollingBatchFetcher.pollBucket(sourceOptions, state.bucketId);
-                    if (!batch.isEmpty())
-                    {
-                        LOG.info("pollingQueuePutStart table={}.{} bucket={} rows={} queueSize={}",
-                                sourceOptions.getDatabase(),
-                                sourceOptions.getTable(),
-                                state.bucketId,
-                                batch.size(),
-                                emittedBatches.size());
-                        emittedBatches.put(new EmittedBatch(batch.getBucketId(), batch.getRows()));
-                        LOG.info("pollingQueuePutEnd table={}.{} bucket={} rows={} queueSize={}",
-                                sourceOptions.getDatabase(),
-                                sourceOptions.getTable(),
-                                state.bucketId,
-                                batch.size(),
-                                emittedBatches.size());
-                    }
-                    if (oneShot)
-                    {
-                        return;
-                    }
-                }
-                catch (InterruptedException e)
-                {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-                catch (Exception e)
-                {
-                    LOG.warn("bucket polling failed bucket={} table={}.{}; retrying after {} ms",
-                            state.bucketId, sourceOptions.getDatabase(), sourceOptions.getTable(),
-                            WORKER_RETRY_SLEEP_MS, e);
                     try
                     {
-                        Thread.sleep(WORKER_RETRY_SLEEP_MS);
+                        PixelsPollingBatchFetcher.BucketBatch batch =
+                                PixelsPollingBatchFetcher.pollBucket(sourceOptions, bucketId);
+                        if (!batch.isEmpty())
+                        {
+                            LOG.info("pollingQueuePutStart table={}.{} bucket={} rows={} queueSize={}",
+                                    sourceOptions.getDatabase(),
+                                    sourceOptions.getTable(),
+                                    bucketId,
+                                    batch.size(),
+                                    emittedBatches.size());
+                            emittedBatches.put(new EmittedBatch(batch.getBucketId(), batch.getRows()));
+                            LOG.info("pollingQueuePutEnd table={}.{} bucket={} rows={} queueSize={}",
+                                    sourceOptions.getDatabase(),
+                                    sourceOptions.getTable(),
+                                    bucketId,
+                                    batch.size(),
+                                    emittedBatches.size());
+                        }
+                        if (oneShot)
+                        {
+                            continue;
+                        }
                     }
-                    catch (InterruptedException interrupted)
+                    catch (InterruptedException e)
                     {
                         Thread.currentThread().interrupt();
                         break;
                     }
+                    catch (Exception e)
+                    {
+                        LOG.warn("bucket polling failed bucket={} table={}.{}; retrying after {} ms",
+                                bucketId, sourceOptions.getDatabase(), sourceOptions.getTable(),
+                                WORKER_RETRY_SLEEP_MS, e);
+                        try
+                        {
+                            Thread.sleep(WORKER_RETRY_SLEEP_MS);
+                        }
+                        catch (InterruptedException interrupted)
+                        {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
+                    }
+                }
+                if (oneShot)
+                {
+                    return;
                 }
             }
         }
@@ -204,6 +215,40 @@ public final class PixelsDeltaMergePollingJob
                 || "available-now".equalsIgnoreCase(options.getTriggerMode());
     }
 
+    private static int resolvePollerParallelism(int bucketCount)
+    {
+        if (bucketCount <= 0)
+        {
+            return 1;
+        }
+
+        String envValue = System.getenv(POLLER_PARALLELISM_ENV);
+        if (envValue != null && !envValue.trim().isEmpty())
+        {
+            return Math.max(1, Math.min(bucketCount, Integer.parseInt(envValue.trim())));
+        }
+
+        int configured = PixelsSparkConfig.instance().getIntOrDefault(
+                PixelsSparkConfig.SOURCE_POLLER_PARALLELISM,
+                DEFAULT_POLLER_PARALLELISM);
+        return Math.max(1, Math.min(bucketCount, configured));
+    }
+
+    private static List<List<Integer>> groupBuckets(List<Integer> buckets, int pollerParallelism)
+    {
+        int groupCount = Math.max(1, Math.min(buckets.size(), pollerParallelism));
+        List<List<Integer>> groups = new ArrayList<>(groupCount);
+        for (int i = 0; i < groupCount; i++)
+        {
+            groups.add(new ArrayList<>());
+        }
+        for (int i = 0; i < buckets.size(); i++)
+        {
+            groups.get(i % groupCount).add(buckets.get(i));
+        }
+        return groups;
+    }
+
     private static final class EmittedBatch
     {
         private final int bucketId;
@@ -218,12 +263,12 @@ public final class PixelsDeltaMergePollingJob
 
     private static final class WorkerState
     {
-        private final int bucketId;
+        private final List<Integer> bucketIds;
         private volatile boolean stopped;
 
-        private WorkerState(int bucketId)
+        private WorkerState(List<Integer> bucketIds)
         {
-            this.bucketId = bucketId;
+            this.bucketIds = bucketIds;
             this.stopped = false;
         }
     }

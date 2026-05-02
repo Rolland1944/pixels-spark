@@ -228,9 +228,29 @@ SPARK_EXECUTOR_EXTRA_JAVA_OPTIONS="${SPARK_EXECUTOR_EXTRA_JAVA_OPTIONS:--Djdk.at
 
 mkdir -p "${SPARK_LOG_DIR}" "${SPARK_PID_DIR}" "${THRIFT_WORK_DIR}"
 
-HUDI_BUNDLE_LOCAL_JAR="$(find "${ROOT_DIR}/lib" -maxdepth 1 -name 'org.apache.hudi_hudi-spark3.5-bundle_2.12-*.jar' | head -n 1)"
+HUDI_BUNDLE_LOCAL_JAR="$(
+  find "${ROOT_DIR}/lib" -maxdepth 1 \( \
+    -name 'org.apache.hudi_hudi-spark3.5-bundle_2.12-*.jar' \
+    -o -name 'hudi-spark3.5-bundle_2.12-*.jar' \
+  \) | head -n 1
+)"
 HIVE_STORAGE_LOCAL_JAR="$(find "${ROOT_DIR}/lib" -maxdepth 1 -name 'org.apache.hive_hive-storage-api-*.jar' | head -n 1)"
 SLF4J_LOCAL_JAR="$(find "${ROOT_DIR}/lib" -maxdepth 1 -name 'org.slf4j_slf4j-api-*.jar' | head -n 1)"
+
+if [[ -z "${HUDI_BUNDLE_LOCAL_JAR}" || ! -f "${HUDI_BUNDLE_LOCAL_JAR}" ]]; then
+  echo "No Hudi Spark bundle jar found under ${ROOT_DIR}/lib" >&2
+  echo "Expected org.apache.hudi_hudi-spark3.5-bundle_2.12-*.jar or hudi-spark3.5-bundle_2.12-*.jar" >&2
+  exit 1
+fi
+if [[ -z "${HIVE_STORAGE_LOCAL_JAR}" || ! -f "${HIVE_STORAGE_LOCAL_JAR}" ]]; then
+  echo "No hive-storage-api jar found under ${ROOT_DIR}/lib" >&2
+  exit 1
+fi
+if [[ -z "${SLF4J_LOCAL_JAR}" || ! -f "${SLF4J_LOCAL_JAR}" ]]; then
+  echo "No slf4j-api jar found under ${ROOT_DIR}/lib" >&2
+  exit 1
+fi
+
 HUDI_JARS="${HUDI_BUNDLE_LOCAL_JAR},${HIVE_STORAGE_LOCAL_JAR},${SLF4J_LOCAL_JAR}"
 EXTRA_JARS=""
 GLUE_CONF=()
@@ -264,6 +284,7 @@ exec "${SPARK_HOME}/sbin/start-thriftserver.sh" \
   --hiveconf hive.server2.transport.mode=binary \
   --conf spark.sql.warehouse.dir="${THRIFT_WORK_DIR}" \
   --conf spark.sql.extensions=org.apache.spark.sql.hudi.HoodieSparkSessionExtension \
+  --conf spark.sql.catalog.spark_catalog=org.apache.spark.sql.hudi.catalog.HoodieCatalog \
   --conf spark.serializer=org.apache.spark.serializer.KryoSerializer \
   --conf spark.sql.adaptive.enabled=true \
   --conf spark.sql.adaptive.coalescePartitions.enabled=true \

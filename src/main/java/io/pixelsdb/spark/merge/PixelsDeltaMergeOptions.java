@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 public class PixelsDeltaMergeOptions implements Serializable
@@ -30,6 +31,25 @@ public class PixelsDeltaMergeOptions implements Serializable
     private final boolean autoCreateTable;
     private final String deleteMode;
     private final boolean enableDeletionVectors;
+    private final String hudiTableName;
+    private final String hudiTableType;
+    private final String hudiIndexType;
+    private final String hudiRecordKeyField;
+    private final String hudiPrecombineField;
+    private final String hudiKeyGeneratorClass;
+    private final boolean hudiLowercaseColumns;
+    private final boolean hudiCompactInline;
+    private final boolean hudiCompactScheduleInline;
+    private final String hudiCompactInlineTriggerStrategy;
+    private final int hudiCompactInlineMaxDeltaCommits;
+    private final boolean hudiCompactionAsyncEnable;
+    private final boolean hudiStreamingDisableCompaction;
+    private final boolean hudiMetaSyncEnable;
+    private final boolean hudiHiveSyncEnable;
+    private final String hudiHiveSyncMode;
+    private final String hudiHiveSyncMetastoreUris;
+    private final String hudiHiveSyncDatabase;
+    private final String hudiHiveSyncTable;
 
     public PixelsDeltaMergeOptions(
             String rpcHost,
@@ -50,7 +70,26 @@ public class PixelsDeltaMergeOptions implements Serializable
             boolean enableLatestPerPrimaryKey,
             boolean autoCreateTable,
             String deleteMode,
-            boolean enableDeletionVectors)
+            boolean enableDeletionVectors,
+            String hudiTableName,
+            String hudiTableType,
+            String hudiIndexType,
+            String hudiRecordKeyField,
+            String hudiPrecombineField,
+            String hudiKeyGeneratorClass,
+            boolean hudiLowercaseColumns,
+            boolean hudiCompactInline,
+            boolean hudiCompactScheduleInline,
+            String hudiCompactInlineTriggerStrategy,
+            int hudiCompactInlineMaxDeltaCommits,
+            boolean hudiCompactionAsyncEnable,
+            boolean hudiStreamingDisableCompaction,
+            boolean hudiMetaSyncEnable,
+            boolean hudiHiveSyncEnable,
+            String hudiHiveSyncMode,
+            String hudiHiveSyncMetastoreUris,
+            String hudiHiveSyncDatabase,
+            String hudiHiveSyncTable)
     {
         this.rpcHost = rpcHost;
         this.rpcPort = rpcPort;
@@ -71,6 +110,29 @@ public class PixelsDeltaMergeOptions implements Serializable
         this.autoCreateTable = autoCreateTable;
         this.deleteMode = deleteMode;
         this.enableDeletionVectors = enableDeletionVectors;
+        this.hudiTableName = firstNonEmpty(hudiTableName, table);
+        this.hudiTableType = firstNonEmpty(hudiTableType, "MERGE_ON_READ");
+        this.hudiIndexType = firstNonEmpty(hudiIndexType, "RECORD_INDEX");
+        this.hudiRecordKeyField = firstNonEmpty(hudiRecordKeyField, null);
+        this.hudiPrecombineField = firstNonEmpty(hudiPrecombineField, "freshness_ts");
+        this.hudiKeyGeneratorClass = firstNonEmpty(
+                hudiKeyGeneratorClass,
+                "org.apache.hudi.keygen.NonpartitionedKeyGenerator");
+        this.hudiLowercaseColumns = hudiLowercaseColumns;
+        this.hudiCompactInline = hudiCompactInline;
+        this.hudiCompactScheduleInline = hudiCompactScheduleInline;
+        this.hudiCompactInlineTriggerStrategy = firstNonEmpty(
+                hudiCompactInlineTriggerStrategy,
+                "NUM_COMMITS").toUpperCase(Locale.ROOT);
+        this.hudiCompactInlineMaxDeltaCommits = hudiCompactInlineMaxDeltaCommits;
+        this.hudiCompactionAsyncEnable = hudiCompactionAsyncEnable;
+        this.hudiStreamingDisableCompaction = hudiStreamingDisableCompaction;
+        this.hudiMetaSyncEnable = hudiMetaSyncEnable;
+        this.hudiHiveSyncEnable = hudiHiveSyncEnable;
+        this.hudiHiveSyncMode = firstNonEmpty(hudiHiveSyncMode, "hms");
+        this.hudiHiveSyncMetastoreUris = firstNonEmpty(hudiHiveSyncMetastoreUris, null);
+        this.hudiHiveSyncDatabase = firstNonEmpty(hudiHiveSyncDatabase, database);
+        this.hudiHiveSyncTable = firstNonEmpty(hudiHiveSyncTable, this.hudiTableName);
     }
 
     public String getRpcHost()
@@ -163,6 +225,11 @@ public class PixelsDeltaMergeOptions implements Serializable
         return "noop".equalsIgnoreCase(sinkMode);
     }
 
+    public boolean isHudiSinkMode()
+    {
+        return "hudi".equalsIgnoreCase(sinkMode);
+    }
+
     public Set<Integer> getNoopBuckets()
     {
         return Collections.unmodifiableSet(noopBuckets);
@@ -204,7 +271,26 @@ public class PixelsDeltaMergeOptions implements Serializable
                 enableLatestPerPrimaryKey,
                 autoCreateTable,
                 deleteMode,
-                enableDeletionVectors);
+                enableDeletionVectors,
+                hudiTableName,
+                hudiTableType,
+                hudiIndexType,
+                hudiRecordKeyField,
+                hudiPrecombineField,
+                hudiKeyGeneratorClass,
+                hudiLowercaseColumns,
+                hudiCompactInline,
+                hudiCompactScheduleInline,
+                hudiCompactInlineTriggerStrategy,
+                hudiCompactInlineMaxDeltaCommits,
+                hudiCompactionAsyncEnable,
+                hudiStreamingDisableCompaction,
+                hudiMetaSyncEnable,
+                hudiHiveSyncEnable,
+                hudiHiveSyncMode,
+                hudiHiveSyncMetastoreUris,
+                hudiHiveSyncDatabase,
+                hudiHiveSyncTable);
     }
 
     public boolean isEnableLatestPerPrimaryKey()
@@ -220,6 +306,101 @@ public class PixelsDeltaMergeOptions implements Serializable
     public boolean isEnableDeletionVectors()
     {
         return enableDeletionVectors;
+    }
+
+    public String getHudiTableName()
+    {
+        return hudiTableName;
+    }
+
+    public String getHudiTableType()
+    {
+        return hudiTableType;
+    }
+
+    public String getHudiIndexType()
+    {
+        return hudiIndexType;
+    }
+
+    public String getHudiRecordKeyField()
+    {
+        return hudiRecordKeyField;
+    }
+
+    public String getHudiPrecombineField()
+    {
+        return hudiPrecombineField;
+    }
+
+    public String getHudiKeyGeneratorClass()
+    {
+        return hudiKeyGeneratorClass;
+    }
+
+    public boolean isHudiLowercaseColumns()
+    {
+        return hudiLowercaseColumns;
+    }
+
+    public boolean isHudiCompactInline()
+    {
+        return hudiCompactInline;
+    }
+
+    public boolean isHudiCompactScheduleInline()
+    {
+        return hudiCompactScheduleInline;
+    }
+
+    public String getHudiCompactInlineTriggerStrategy()
+    {
+        return hudiCompactInlineTriggerStrategy;
+    }
+
+    public int getHudiCompactInlineMaxDeltaCommits()
+    {
+        return hudiCompactInlineMaxDeltaCommits;
+    }
+
+    public boolean isHudiCompactionAsyncEnable()
+    {
+        return hudiCompactionAsyncEnable;
+    }
+
+    public boolean isHudiStreamingDisableCompaction()
+    {
+        return hudiStreamingDisableCompaction;
+    }
+
+    public boolean isHudiMetaSyncEnable()
+    {
+        return hudiMetaSyncEnable;
+    }
+
+    public boolean isHudiHiveSyncEnable()
+    {
+        return hudiHiveSyncEnable;
+    }
+
+    public String getHudiHiveSyncMode()
+    {
+        return hudiHiveSyncMode;
+    }
+
+    public String getHudiHiveSyncMetastoreUris()
+    {
+        return hudiHiveSyncMetastoreUris;
+    }
+
+    public String getHudiHiveSyncDatabase()
+    {
+        return hudiHiveSyncDatabase;
+    }
+
+    public String getHudiHiveSyncTable()
+    {
+        return hudiHiveSyncTable;
     }
 
     public static PixelsDeltaMergeOptions fromArguments(java.util.Map<String, String> args)
@@ -281,7 +462,55 @@ public class PixelsDeltaMergeOptions implements Serializable
                         config.getOrDefault(PixelsSparkConfig.DELTA_DELETE_MODE, "hard")),
                 Boolean.parseBoolean(firstNonEmpty(args.get("enable-deletion-vectors"),
                         String.valueOf(config.getBooleanOrDefault(
-                                PixelsSparkConfig.DELTA_ENABLE_DELETION_VECTORS, true)))));
+                                PixelsSparkConfig.DELTA_ENABLE_DELETION_VECTORS, true)))),
+                firstNonEmpty(args.get("hudi-table-name"),
+                        config.get(PixelsSparkConfig.HUDI_TABLE_NAME)),
+                firstNonEmpty(args.get("hudi-table-type"),
+                        config.getOrDefault(PixelsSparkConfig.HUDI_TABLE_TYPE, "MERGE_ON_READ")),
+                firstNonEmpty(args.get("hudi-index-type"),
+                        config.getOrDefault(PixelsSparkConfig.HUDI_INDEX_TYPE, "RECORD_INDEX")),
+                firstNonEmpty(args.get("recordkey-field"),
+                        config.get(PixelsSparkConfig.HUDI_RECORDKEY_FIELD)),
+                firstNonEmpty(args.get("precombine-field"),
+                        config.getOrDefault(PixelsSparkConfig.HUDI_PRECOMBINE_FIELD, "freshness_ts")),
+                firstNonEmpty(args.get("hudi-keygenerator-class"),
+                        config.getOrDefault(PixelsSparkConfig.HUDI_KEYGENERATOR_CLASS,
+                                "org.apache.hudi.keygen.NonpartitionedKeyGenerator")),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-lowercase-columns"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_LOWERCASE_COLUMNS, false)))),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-compact-inline"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_COMPACT_INLINE, false)))),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-compact-schedule-inline"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_COMPACT_SCHEDULE_INLINE, false)))),
+                firstNonEmpty(args.get("hudi-compact-inline-trigger-strategy"),
+                        config.getOrDefault(PixelsSparkConfig.HUDI_COMPACT_INLINE_TRIGGER_STRATEGY,
+                                "NUM_COMMITS")),
+                Integer.parseInt(firstNonEmpty(args.get("hudi-compact-inline-max-delta-commits"),
+                        String.valueOf(config.getIntOrDefault(
+                                PixelsSparkConfig.HUDI_COMPACT_INLINE_MAX_DELTA_COMMITS, 10)))),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-compaction-async-enable"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_COMPACTION_ASYNC_ENABLE, false)))),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-streaming-disable-compaction"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_STREAMING_DISABLE_COMPACTION, true)))),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-meta-sync-enable"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_META_SYNC_ENABLE, false)))),
+                Boolean.parseBoolean(firstNonEmpty(args.get("hudi-hive-sync-enable"),
+                        String.valueOf(config.getBooleanOrDefault(
+                                PixelsSparkConfig.HUDI_HIVE_SYNC_ENABLE, false)))),
+                firstNonEmpty(args.get("hudi-hive-sync-mode"),
+                        config.getOrDefault(PixelsSparkConfig.HUDI_HIVE_SYNC_MODE, "hms")),
+                firstNonEmpty(args.get("hudi-hive-sync-metastore-uris"),
+                        config.get(PixelsSparkConfig.HUDI_HIVE_SYNC_METASTORE_URIS)),
+                firstNonEmpty(args.get("hudi-hive-sync-database"),
+                        config.get(PixelsSparkConfig.HUDI_HIVE_SYNC_DATABASE)),
+                firstNonEmpty(args.get("hudi-hive-sync-table"),
+                        config.get(PixelsSparkConfig.HUDI_HIVE_SYNC_TABLE)));
     }
 
     private static String require(java.util.Map<String, String> args, String key)
@@ -328,9 +557,9 @@ public class PixelsDeltaMergeOptions implements Serializable
     private static String normalizeSinkMode(String raw)
     {
         String value = firstNonEmpty(raw, "delta");
-        if (!"delta".equalsIgnoreCase(value) && !"noop".equalsIgnoreCase(value))
+        if (!"delta".equalsIgnoreCase(value) && !"hudi".equalsIgnoreCase(value) && !"noop".equalsIgnoreCase(value))
         {
-            throw new IllegalArgumentException("sink-mode must be one of: delta, noop");
+            throw new IllegalArgumentException("sink-mode must be one of: delta, hudi, noop");
         }
         return value.toLowerCase();
     }

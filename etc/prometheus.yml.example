@@ -1,0 +1,29 @@
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: pixels-spark-jmx
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - spark-driver-host-1:9504
+          - spark-driver-host-1:9505
+          - spark-driver-host-1:9506
+          - spark-driver-host-1:9507
+          - spark-driver-host-1:9508
+          - spark-driver-host-1:9509
+          - spark-driver-host-1:9510
+          - spark-driver-host-1:9511
+
+  - job_name: pixels-spark-executor-metrics
+    scrape_interval: 15s
+    file_sd_configs:
+      - files:
+          - /home/hadoop/pixels-spark/tmp/prometheus/spark-ui-targets.json
+        refresh_interval: 15s
+
+# Generate /home/hadoop/pixels-spark/tmp/prometheus/spark-ui-targets.json with
+# scripts/update-spark-ui-file-sd.sh. Each target entry carries its own
+# __metrics_path__ so Prometheus can scrape the YARN proxy URL directly.
